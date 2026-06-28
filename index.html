@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>うさぎダイエット</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --color-bg:         #FFF5F7;
+      --color-card:       #FFFFFF;
+      --color-primary:    #F48FB1;
+      --color-primary-lt: #FCE4EC;
+      --color-accent:     #CE93D8;
+      --color-text:       #5D4037;
+      --color-sub:        #BCAAA4;
+      --color-down:       #81C784;
+      --color-up:         #EF9A9A;
+      --color-goal:       #CE93D8;
+      --radius:           16px;
+      --shadow:           0 2px 12px rgba(244,143,177,0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans JP', 'Hiragino Maru Gothic Pro', sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text);
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* ── ヘッダー ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--color-primary);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      box-shadow: 0 2px 8px rgba(244,143,177,0.3);
+    }
+    header h1 {
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    #goalBtn {
+      background: rgba(255,255,255,0.25);
+      border: none;
+      color: #fff;
+      font-size: 1.3rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+    #goalBtn:hover { background: rgba(255,255,255,0.4); }
+
+    /* ── コンテナ ── */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ── カード共通 ── */
+    .card {
+      background: var(--color-card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--color-sub);
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    /* ── オンボーディングバナー ── */
+    #onboarding {
+      background: linear-gradient(135deg, var(--color-primary-lt), #F3E5F5);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1.5px dashed var(--color-primary);
+    }
+    #onboarding .ob-icon { font-size: 1.8rem; }
+    #onboarding p { font-size: 0.9rem; color: var(--color-text); line-height: 1.6; }
+    #onboarding strong { color: var(--color-primary); }
+
+    /* ── うさぎリアクション ── */
+    #rabbitCard {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      opacity: 0;
+      animation: fadeIn 0.4s ease 0.1s forwards;
+    }
+    .rabbit-img-wrap {
+      flex-shrink: 0;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--color-primary-lt);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      overflow: hidden;
+    }
+    .rabbit-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .speech-bubble {
+      position: relative;
+      background: var(--color-primary-lt);
+      border-radius: 14px;
+      padding: 14px 16px;
+      flex: 1;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--color-text);
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 20px;
+      border: 6px solid transparent;
+      border-right-color: var(--color-primary-lt);
+    }
+    #rabbitMsg { transition: opacity 0.3s; }
+
+    /* ── 統計カード ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-item {
+      background: var(--color-bg);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--color-sub);
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+    }
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--color-text);
+      letter-spacing: -0.02em;
+    }
+    .stat-value.down { color: var(--color-down); }
+    .stat-value.up   { color: var(--color-up); }
+    .stat-value.streak { color: var(--color-primary); }
+    .stat-unit { font-size: 0.75rem; font-weight: 400; margin-left: 2px; }
+
+    /* ── 入力カード ── */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    #weightInput {
+      flex: 1;
+      font-size: 2rem;
+      font-weight: 700;
+      text-align: center;
+      border: 2px solid var(--color-primary-lt);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--color-text);
+      background: var(--color-bg);
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    #weightInput:focus { border-color: var(--color-primary); }
+    .input-unit {
+      font-size: 1.1rem;
+      color: var(--color-sub);
+      font-weight: 700;
+    }
+    #saveBtn {
+      width: 100%;
+      padding: 14px;
+      background: var(--color-primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s, transform 0.1s;
+      letter-spacing: 0.05em;
+    }
+    #saveBtn:hover { background: #e879a0; }
+    #saveBtn:active { transform: scale(0.98); }
+    #saveBtn.success { background: var(--color-down); }
+    #validationMsg {
+      font-size: 0.82rem;
+      color: var(--color-up);
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+
+    /* ── グラフカード ── */
+    #chartWrap {
+      position: relative;
+      height: 220px;
+    }
+    @media (min-width: 480px) { #chartWrap { height: 280px; } }
+
+    /* ── きろく一覧 ── */
+    #recordList { display: flex; flex-direction: column; gap: 8px; }
+    .record-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--color-bg);
+      border-radius: 12px;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    .record-item.removing {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    .rec-date { font-size: 0.82rem; color: var(--color-sub); min-width: 50px; }
+    .rec-weight { font-weight: 700; font-size: 1rem; flex: 1; }
+    .rec-diff { font-size: 0.82rem; min-width: 60px; text-align: right; }
+    .rec-diff.down { color: var(--color-down); }
+    .rec-diff.up   { color: var(--color-up); }
+    .rec-diff.same { color: var(--color-sub); }
+    .rec-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--color-sub);
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .rec-del:hover { color: var(--color-up); background: #fce4ec; }
+    .rec-del:disabled { opacity: 0.3; cursor: default; }
+    #noRecord { color: var(--color-sub); font-size: 0.9rem; text-align: center; padding: 20px 0; }
+
+    /* ── スナックバー ── */
+    #snackbar {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #5D4037;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 24px;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      transition: transform 0.3s ease;
+      z-index: 200;
+      white-space: nowrap;
+    }
+    #snackbar.show { transform: translateX(-50%) translateY(0); }
+    #snackUndoBtn {
+      background: none;
+      border: 1.5px solid rgba(255,255,255,0.6);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+
+    /* ── 目標設定モーダル ── */
+    #modalOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(93,64,55,0.3);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #modalOverlay.open { display: flex; }
+    #modal {
+      background: var(--color-card);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 8px 32px rgba(244,143,177,0.25);
+    }
+    #modal h2 { font-size: 1.1rem; margin-bottom: 6px; }
+    #modal p { font-size: 0.82rem; color: var(--color-sub); margin-bottom: 18px; }
+    #goalInput {
+      width: 100%;
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-align: center;
+      border: 2px solid var(--color-primary-lt);
+      border-radius: 12px;
+      padding: 10px;
+      color: var(--color-text);
+      background: var(--color-bg);
+      outline: none;
+      font-family: inherit;
+      margin-bottom: 16px;
+    }
+    #goalInput:focus { border-color: var(--color-primary); }
+    #saveGoalBtn {
+      width: 100%;
+      padding: 13px;
+      background: var(--color-primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #saveGoalBtn:hover { background: #e879a0; }
+    #goalValidMsg { font-size: 0.8rem; color: var(--color-up); margin-bottom: 10px; min-height: 1.2em; }
+
+    /* ── アニメ ── */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🐰 うさぎダイエット</h1>
+  <button id="goalBtn" aria-label="目標体重を設定">⚙</button>
+</header>
+
+<div class="container">
+
+  <!-- オンボーディング -->
+  <div id="onboarding" style="display:none">
+    <div class="ob-icon">🎯</div>
+    <p>まずは<strong>目標体重を設定</strong>しましょう！<br>右上の ⚙ ボタンから入力できます。</p>
+  </div>
+
+  <!-- うさぎリアクション -->
+  <div class="card" id="rabbitCard">
+    <div class="rabbit-img-wrap">
+      <img src="rabbit.png" alt="" onerror="this.style.display='none';this.parentNode.textContent='🐰'">
+    </div>
+    <div class="speech-bubble">
+      <div id="rabbitMsg">読み込み中…</div>
+    </div>
+  </div>
+
+  <!-- 統計 -->
+  <div class="card">
+    <div class="card-title">📊 統計</div>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-label">最新体重</div>
+        <div class="stat-value" id="statLatest"><span class="stat-num">－</span><span class="stat-unit">kg</span></div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">スタートから</div>
+        <div class="stat-value" id="statDiff"><span class="stat-num">－</span><span class="stat-unit">kg</span></div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">目標まであと</div>
+        <div class="stat-value" id="statGoal"><span class="stat-num">－</span><span class="stat-unit">kg</span></div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">🔥 連続記録</div>
+        <div class="stat-value streak" id="statStreak"><span class="stat-num">0</span><span class="stat-unit">日</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 入力 -->
+  <div class="card">
+    <div class="card-title">✏️ 今日の体重</div>
+    <div class="input-row">
+      <input type="number" id="weightInput" inputmode="decimal" step="0.1" min="30" max="200" placeholder="65.0">
+      <span class="input-unit">kg</span>
+    </div>
+    <button id="saveBtn">記録する</button>
+    <div id="validationMsg"></div>
+  </div>
+
+  <!-- グラフ -->
+  <div class="card">
+    <div class="card-title">📈 体重の推移</div>
+    <div id="chartWrap">
+      <canvas id="weightChart"></canvas>
+    </div>
+  </div>
+
+  <!-- きろく一覧 -->
+  <div class="card">
+    <div class="card-title">📋 きろく一覧</div>
+    <div id="recordList"></div>
+  </div>
+
+</div>
+
+<!-- スナックバー -->
+<div id="snackbar">
+  <span id="snackMsg">削除しました</span>
+  <button id="snackUndoBtn">取消</button>
+</div>
+
+<!-- 目標設定モーダル -->
+<div id="modalOverlay">
+  <div id="modal">
+    <h2>🎯 目標体重の設定</h2>
+    <p>目標とする体重を入力してください（30〜200kg）</p>
+    <input type="number" id="goalInput" inputmode="decimal" step="0.1" min="30" max="200" placeholder="55.0">
+    <div id="goalValidMsg"></div>
+    <button id="saveGoalBtn">保存する</button>
+  </div>
+</div>
+
+<script>
+// ⚠ innerHTML 禁止：localStorage由来データのXSS対策のため textContent / DOM API のみ使用
+
+// ── 定数 ──────────────────────────────────────────────
+const CONFIG = {
+  STORAGE_KEY:    'dietApp_v1',
+  WEIGHT_MIN:     30,
+  WEIGHT_MAX:     200,
+  SNACK_DURATION: 3000,
+  ANIM_COUNT:     600,
+  ANIM_CHART:     800,
+};
+
+const RABBIT_MSGS = {
+  noRecord: '今日の体重を入れてね🐰',
+  same:     'キープ！安定してるよ✨',
+  down:     'やったー！減ったね🎉',
+  up:       '大丈夫！明日があるよ💪',
+  goal:     'おめでとう！目標達成🏆',
+};
+
+// ── Storage ───────────────────────────────────────────
+const Storage = {
+  load() {
+    try {
+      return JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY))
+             ?? { goal: null, records: [] };
+    } catch { return { goal: null, records: [] }; }
+  },
+  save(data) {
+    try {
+      localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      Snackbar.showError('保存できませんでした。古い記録を削除してください。');
+    }
+  },
+};
+
+// ── DateUtil ──────────────────────────────────────────
+const DateUtil = {
+  today() { return new Date().toISOString().slice(0, 10); },
+  formatLabel(date) { return date.slice(5).replace('-', '/'); },
+  prevDay(date) {
+    // "YYYY-MM-DD" をそのまま new Date() に渡すとUTC解釈でJSTがずれるため補足
+    const d = new Date(date + 'T00:00:00');
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+  },
+};
+
+// ── Streak ────────────────────────────────────────────
+const Streak = {
+  calc(records) {
+    if (!records.length) return 0;
+    const dateSet = new Set(records.map(r => r.date));
+    let count = 0;
+    let cursor = DateUtil.today();
+    while (dateSet.has(cursor)) {
+      count++;
+      cursor = DateUtil.prevDay(cursor);
+    }
+    return count;
+  },
+};
+
+// ── animateCount ──────────────────────────────────────
+// numEl: .stat-num span 要素、連続呼び出し時は前のフレームをキャンセル
+// prefix: 符号など先頭に固定表示する文字列（例: "-", "+"）
+function animateCount(numEl, target, decimals = 1, prefix = '') {
+  if (numEl._rafId) cancelAnimationFrame(numEl._rafId);
+  let start = null;
+  const duration = CONFIG.ANIM_COUNT;
+  function step(ts) {
+    if (!start) start = ts;
+    const p = Math.min((ts - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    numEl.textContent = prefix + (target * ease).toFixed(decimals);
+    if (p < 1) { numEl._rafId = requestAnimationFrame(step); }
+    else { numEl.textContent = prefix + target.toFixed(decimals); numEl._rafId = null; }
+  }
+  numEl._rafId = requestAnimationFrame(step);
+}
+
+// ── ChartModule ───────────────────────────────────────
+const ChartModule = (() => {
+  let instance = null;
+  return {
+    render(data) {
+      if (instance) { instance.destroy(); instance = null; }
+      const records = [...data.records].sort((a, b) => a.date.localeCompare(b.date));
+      const labels  = records.map(r => DateUtil.formatLabel(r.date));
+      const weights = records.map(r => r.weight);
+
+      const datasets = [{
+        label: '体重',
+        data: weights,
+        borderColor: '#F48FB1',
+        backgroundColor: 'rgba(252,228,236,0.5)',
+        fill: true,
+        tension: 0.35,
+        pointBackgroundColor: '#F48FB1',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }];
+
+      if (data.goal != null && records.length > 0) {
+        datasets.push({
+          label: '目標',
+          data: records.map(() => data.goal),
+          borderColor: '#CE93D8',
+          borderDash: [6, 4],
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: false,
+        });
+      }
+
+      const ctx = document.getElementById('weightChart').getContext('2d');
+      instance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          animation: { duration: CONFIG.ANIM_CHART },
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => ` ${c.parsed.y.toFixed(1)} kg` } },
+          },
+          scales: {
+            x: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#BCAAA4', font: { size: 11 } } },
+            y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#BCAAA4', font: { size: 11 }, callback: v => v + 'kg' } },
+          },
+        },
+      });
+    },
+  };
+})();
+
+// ── Snackbar ──────────────────────────────────────────
+const Snackbar = (() => {
+  let timer   = null;
+  let pending = null; // アンドゥ用退避コピー（データはすでに削除済み）
+  const el    = () => document.getElementById('snackbar');
+
+  function hide() { el().classList.remove('show'); }
+
+  return {
+    show(deletedEntry) {
+      // 前のスナックバーが残っていたらタイマーだけキャンセル（データは削除済みのまま）
+      if (timer) { clearTimeout(timer); pending = null; }
+      pending = deletedEntry;
+      el().classList.add('show');
+      timer = setTimeout(() => { pending = null; timer = null; hide(); }, CONFIG.SNACK_DURATION);
+    },
+    undo() {
+      if (!pending) return;
+      clearTimeout(timer);
+      const data = Storage.load();
+      data.records.push(pending);
+      Storage.save(data);
+      pending = null;
+      timer   = null;
+      hide();
+      UI.renderAll();
+    },
+    showError(msg) {
+      document.getElementById('snackMsg').textContent = msg;
+      el().classList.add('show');
+      setTimeout(() => {
+        document.getElementById('snackMsg').textContent = '削除しました';
+        hide();
+      }, CONFIG.SNACK_DURATION);
+    },
+  };
+})();
+
+// ── Modal ─────────────────────────────────────────────
+const Modal = {
+  open() {
+    const data = Storage.load();
+    document.getElementById('goalInput').value = data.goal ?? '';
+    document.getElementById('goalValidMsg').textContent = '';
+    document.getElementById('modalOverlay').classList.add('open');
+  },
+  close() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  },
+  save() {
+    const val = parseFloat(document.getElementById('goalInput').value);
+    const msg = document.getElementById('goalValidMsg');
+    if (isNaN(val) || val < CONFIG.WEIGHT_MIN || val > CONFIG.WEIGHT_MAX) {
+      msg.textContent = `${CONFIG.WEIGHT_MIN}〜${CONFIG.WEIGHT_MAX}kgの範囲で入力してください`;
+      return;
+    }
+    const data = Storage.load();
+    data.goal = val;
+    Storage.save(data);
+    Modal.close();
+    UI.renderAll();
+  },
+};
+
+// ── UI ────────────────────────────────────────────────
+const UI = {
+  renderAll() {
+    const data = Storage.load();
+    UI.renderOnboarding(data);
+    UI.renderRabbit(data);
+    UI.renderStats(data);
+    ChartModule.render(data);
+    UI.renderRecordList(data);
+  },
+
+  renderOnboarding(data) {
+    document.getElementById('onboarding').style.display =
+      data.goal == null ? 'flex' : 'none';
+  },
+
+  renderRabbit(data) {
+    const el = document.getElementById('rabbitMsg');
+    const records = [...data.records].sort((a, b) => b.date.localeCompare(a.date));
+    if (records.length === 0) { el.textContent = RABBIT_MSGS.noRecord; return; }
+    const latest = records[0];
+    if (data.goal != null && latest.weight <= data.goal) { el.textContent = RABBIT_MSGS.goal; return; }
+    if (records.length === 1) { el.textContent = RABBIT_MSGS.noRecord; return; }
+    const diff = latest.weight - records[1].weight;
+    el.textContent = diff < 0 ? RABBIT_MSGS.down : diff > 0 ? RABBIT_MSGS.up : RABBIT_MSGS.same;
+  },
+
+  renderStats(data) {
+    const records  = [...data.records].sort((a, b) => b.date.localeCompare(a.date));
+    const latestEl = document.getElementById('statLatest');
+    const diffEl   = document.getElementById('statDiff');
+    const goalEl   = document.getElementById('statGoal');
+    const streakEl = document.getElementById('statStreak');
+
+    if (records.length === 0) {
+      latestEl.querySelector('.stat-num').textContent    = '－';
+      diffEl.querySelector('.stat-num').textContent      = '－';
+      goalEl.querySelector('.stat-num').textContent      = '－';
+      goalEl.querySelector('.stat-unit').style.display   = 'none';
+      streakEl.querySelector('.stat-num').textContent    = '0';
+      return;
+    }
+
+    const latestW = records[0].weight;
+    const startW  = records[records.length - 1].weight;
+    const diff    = latestW - startW;
+    const streak  = Streak.calc(records);
+
+    animateCount(latestEl.querySelector('.stat-num'), latestW);
+
+    const diffNum = diffEl.querySelector('.stat-num');
+    diffEl.className = 'stat-value ' + (diff < 0 ? 'down' : diff > 0 ? 'up' : '');
+    const sign = diff < 0 ? '-' : diff > 0 ? '+' : '';
+    animateCount(diffNum, Math.abs(diff), 1, sign);
+
+    const goalUnit = goalEl.querySelector('.stat-unit');
+    const goalNum  = goalEl.querySelector('.stat-num');
+    if (data.goal != null) {
+      const rem = latestW - data.goal;
+      if (rem <= 0) {
+        goalEl.className = 'stat-value streak';
+        goalNum.textContent = '🏆達成';
+        goalUnit.style.display = 'none';
+      } else {
+        goalEl.className = 'stat-value';
+        goalUnit.style.display = '';
+        animateCount(goalNum, rem);
+      }
+    } else {
+      goalNum.textContent = '未設定';
+      goalUnit.style.display = 'none';
+      goalEl.className = 'stat-value';
+    }
+
+    streakEl.querySelector('.stat-num').textContent = streak;
+  },
+
+  renderRecordList(data) {
+    const container = document.getElementById('recordList');
+    const records   = [...data.records].sort((a, b) => b.date.localeCompare(a.date));
+
+    container.textContent = ''; // innerHTML 禁止のため textContent で空にする
+
+    if (records.length === 0) {
+      const empty = document.createElement('div');
+      empty.id = 'noRecord';
+      empty.textContent = 'まだ記録がありません';
+      container.appendChild(empty);
+      return;
+    }
+
+    records.forEach((r, i) => {
+      const prev = records[i + 1];
+      const item = document.createElement('div');
+      item.className = 'record-item';
+      item.dataset.date = r.date;
+
+      // 日付
+      const dateEl = document.createElement('span');
+      dateEl.className = 'rec-date';
+      dateEl.textContent = DateUtil.formatLabel(r.date);
+
+      // 体重
+      const weightEl = document.createElement('span');
+      weightEl.className = 'rec-weight';
+      weightEl.textContent = r.weight.toFixed(1) + ' kg';
+
+      // 前日比
+      const diffEl = document.createElement('span');
+      if (prev) {
+        const d = r.weight - prev.weight;
+        if (d < 0) {
+          diffEl.className = 'rec-diff down';
+          diffEl.setAttribute('aria-label', '減少');
+          diffEl.textContent = '▼ ' + Math.abs(d).toFixed(1) + 'kg';
+        } else if (d > 0) {
+          diffEl.className = 'rec-diff up';
+          diffEl.setAttribute('aria-label', '増加');
+          diffEl.textContent = '▲ ' + d.toFixed(1) + 'kg';
+        } else {
+          diffEl.className = 'rec-diff same';
+          diffEl.setAttribute('aria-label', '変化なし');
+          diffEl.textContent = '─';
+        }
+      } else {
+        diffEl.className = 'rec-diff same';
+        diffEl.textContent = '─';
+      }
+
+      // 削除ボタン
+      const delBtn = document.createElement('button');
+      delBtn.className = 'rec-del';
+      delBtn.setAttribute('aria-label', r.date + 'の記録を削除');
+      delBtn.textContent = '🗑';
+      delBtn.addEventListener('click', () => UI.deleteRecord(r.date));
+
+      item.appendChild(dateEl);
+      item.appendChild(weightEl);
+      item.appendChild(diffEl);
+      item.appendChild(delBtn);
+      container.appendChild(item);
+    });
+  },
+
+  deleteRecord(date) {
+    const data  = Storage.load();
+    const entry = data.records.find(r => r.date === date);
+    if (!entry) return;
+
+    // スライドアウトアニメ
+    const item = document.querySelector(`.record-item[data-date="${date}"]`);
+    if (item) {
+      item.querySelectorAll('.rec-del').forEach(b => { b.disabled = true; });
+      item.classList.add('removing');
+    }
+
+    // データを即時削除してスナックバー表示（アニメ完了を待つ）
+    setTimeout(() => {
+      data.records = data.records.filter(r => r.date !== date);
+      Storage.save(data);
+      UI.renderAll();
+      Snackbar.show(entry);
+    }, 300);
+  },
+};
+
+// ── 体重入力・保存 ────────────────────────────────────
+function handleSave() {
+  const input = document.getElementById('weightInput');
+  const msg   = document.getElementById('validationMsg');
+  const val   = parseFloat(input.value);
+
+  msg.textContent = '';
+  if (isNaN(val) || val < CONFIG.WEIGHT_MIN || val > CONFIG.WEIGHT_MAX) {
+    msg.textContent = `${CONFIG.WEIGHT_MIN}〜${CONFIG.WEIGHT_MAX}kgの範囲で入力してください`;
+    return;
+  }
+
+  const today    = DateUtil.today();
+  const data     = Storage.load();
+  const existing = data.records.find(r => r.date === today);
+
+  if (existing) {
+    const ok = confirm(
+      `今日はすでに ${existing.weight.toFixed(1)} kg を記録済みです。\n${val.toFixed(1)} kg で上書きしますか？`
+    );
+    if (!ok) return;
+    existing.weight = val;
+  } else {
+    data.records.push({ date: today, weight: val });
+  }
+
+  Storage.save(data);
+  input.value = '';
+
+  const btn = document.getElementById('saveBtn');
+  btn.classList.add('success');
+  btn.textContent = '記録しました！';
+  setTimeout(() => { btn.classList.remove('success'); btn.textContent = '記録する'; }, 1200);
+
+  UI.renderAll();
+}
+
+// ── イベントリスナー ──────────────────────────────────
+document.getElementById('saveBtn').addEventListener('click', handleSave);
+document.getElementById('snackUndoBtn').addEventListener('click', () => Snackbar.undo());
+document.getElementById('goalBtn').addEventListener('click', () => Modal.open());
+document.getElementById('saveGoalBtn').addEventListener('click', () => Modal.save());
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) Modal.close();
+});
+
+// ── 起動 ─────────────────────────────────────────────
+UI.renderAll();
+</script>
+</body>
+</html>
